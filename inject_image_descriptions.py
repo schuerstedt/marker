@@ -69,10 +69,12 @@ def get_image_description(image_path, ollama_url, model, chapter_file_path, imag
     def run_cli_prompt(prompt_text):
         # Sanitize newlines for CLI argument safety
         clean_prompt = prompt_text.replace("\n", " ").strip()
-        cmd = ["qwen", "-p", clean_prompt, "-y", "--model", "vision-model"]
+#        cmd = ["qwen", "-p", clean_prompt, "-y", "--model", "vision-model"]
+        cmd = ["gemini", "-p", clean_prompt, "-y"]
         
         try:
             print(f"  -> Sending CLI prompt for {image_id}...")
+            print(f"     {cmd}")
             # Run from CWD, pointing to relative image path
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=120) 
             
@@ -100,23 +102,44 @@ def get_image_description(image_path, ollama_url, model, chapter_file_path, imag
     # --- 1. Complex Prompt ---
     complex_prompt_content = f"""
 You are an expert technical editor.
-I have provided an image file: {rel_path}
-**YOU CAN SEE THIS IMAGE.** Analyze it visually.
 
-CONTEXT INSTRUCTIONS:
-To help you understand the image, I have also provided the chapter text in this file: {rel_chapter_path}
-Read this file to understand the context, BUT your primary task is to describe the VISUAL CONTENT of the image provided above.
+You are given:
+(A) Image file: {rel_path}
+(B) Chapter text file: {rel_chapter_path}
 
-First, classify the image (PHOTO/CHART/DIAGRAM/TABLE).
-Then, provide a detailed description including:
-- Observation: What is visible? (Describe the visual elements you see)
-- Structure: How is it organized?
-- Interpretation: What does it mean in this context? (Use the text file for this part)
-- Text: Transcribe any text visible in the image itself.
+NON-NEGOTIABLE ORDER:
+1) Read and analyze the IMAGE FIRST. Do not open or use the chapter text until you finish the Visual Proof step.
+2) Only after Visual Proof is complete, use the chapter text to help with interpretation.
 
-Format output as:
+VISUAL PROOF (must be completed, otherwise stop):
+Provide 6-10 "Visual Proof Points" that can only come from the image itself, not from the chapter text.
+Each proof point must be a concrete, low-level detail such as:
+- exact words/labels seen in the image (if any), or
+- number of arrows/boxes/axes, or
+- relative positions (left/right/top/bottom), or
+- clothing/gesture/objects/background features, or
+- chart axis labels/units, legend items, tick marks (if readable).
+If you cannot provide at least 6 proof points, output ONLY: "ERROR: Image not read" and nothing else.
+
+Then classify the image: PHOTO / CHART / CONCEPT_DIAGRAM / TABLE / UI_SCREENSHOT / MIXED.
+
+Then write the description with strict separation of sources:
+- Observation (image-only): describe what is visible.
+- Structure (image-only): explain organization (for charts/diagrams/tables; else "N/A").
+- Text (image-only): transcribe any visible text exactly (or "None").
+- Interpretation (context-informed): explain intended meaning using the chapter text, but do not add any new visual claims.
+
+SOURCE DISCIPLINE:
+Anything you got from the chapter file must be marked as (context).
+Anything you saw must be marked as (image).
+Do NOT guess the source (film/TV/book) or identify people.
+
+Output format:
+Proof: 1) ... 2) ... 3) ... (each ends with (image))
 Type: ...
 Observation: ...
+Structure: ...
+Text: ...
 Interpretation: ...
 """
 
@@ -160,7 +183,7 @@ def process_image_match(match, base_dir, ollama_url, model, images_subdir=None, 
         description = get_image_description(full_image_path, ollama_url, model, context_text, image_id)
         
         # Throttling to prevent system overload
-        time.sleep(2)
+        time.sleep(10)
         
         if description:
             # Replace the match with the new format and potentially updated path

@@ -7,9 +7,9 @@ A high-performance pipeline to convert PDF books into structured, AI-enriched Ma
 This tool solves the problem of converting PDFs into LLM-ready text by:
 1.  **Converting** PDF to Markdown using [Marker](https://github.com/VikParuchuri/marker).
 2.  **Splitting** the book into logical chapters immediately to isolate context.
-3.  **Describing** every image using a Vision LLM (Qwen-VL) running locally via Ollama/CLI.
+3.  **Describing** every image using a Vision LLM (Gemini) running locally/CLI.
     -   The LLM reads the *specific chapter file* where the image appears to understand the context.
-    -   It outputs a structured description (Observation, Structure, Interpretation).
+    -   It outputs a structured description (Proof, Observation, Structure, Interpretation).
 
 ## Architecture: "Split-First"
 
@@ -25,8 +25,8 @@ This tool solves the problem of converting PDFs into LLM-ready text by:
 
 -   **Linux/macOS** (Bash required)
 -   **Python 3.12+**
--   **Ollama** running locally.
--   **Qwen CLI**: You must have the `qwen` command line tool installed and configured to point to your model (aliased as `--model vision-model` in the scripts, or configure your CLI defaults).
+-   **Ollama** (Optional, if using local models) or **Gemini CLI** (Recommended).
+-   **Gemini CLI**: The current script is configured to use the `gemini` command line tool. Ensure it is installed and authenticated.
 
 ## Installation
 
