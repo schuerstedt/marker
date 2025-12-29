@@ -42,6 +42,8 @@ class OllamaService(BaseService):
             "properties": schema["properties"],
             "required": schema["required"],
         }
+        if "$defs" in schema:
+            format_schema["$defs"] = schema["$defs"]
 
         image_bytes = self.format_image_for_llm(image)
 
